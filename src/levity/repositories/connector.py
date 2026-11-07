@@ -79,7 +79,9 @@ class ConnectorRepository(BaseRepository):
                 updated_at = CURRENT_TIMESTAMP
             WHERE cp_id = ? AND conn_id = ?
         """
-        await self._execute(query, (status, error_code, vendor_error_code, cp_id, conn_id))
+        await self._execute_and_commit(
+            query, (status, error_code, vendor_error_code, cp_id, conn_id)
+        )
 
     def _row_to_model(self, row) -> Connector:
         """Convert database row to Connector model."""

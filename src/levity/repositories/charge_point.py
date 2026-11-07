@@ -36,7 +36,7 @@ class ChargePointRepository(BaseRepository):
                 updated_at = CURRENT_TIMESTAMP
         """
 
-        await self._execute(
+        await self._execute_and_commit(
             query,
             (
                 cp.id,
@@ -82,7 +82,7 @@ class ChargePointRepository(BaseRepository):
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = ?
         """
-        await self._execute(query, (1 if is_connected else 0, connect_time, cp_id))
+        await self._execute_and_commit(query, (1 if is_connected else 0, connect_time, cp_id))
 
     async def update_heartbeat(self, cp_id: str, heartbeat_time: datetime):
         """Update last heartbeat timestamp."""
@@ -92,7 +92,7 @@ class ChargePointRepository(BaseRepository):
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = ?
         """
-        await self._execute(query, (heartbeat_time, cp_id))
+        await self._execute_and_commit(query, (heartbeat_time, cp_id))
 
     async def update_status(self, cp_id: str, status: str):
         """Update charge point status."""
@@ -102,7 +102,7 @@ class ChargePointRepository(BaseRepository):
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = ?
         """
-        await self._execute(query, (status, cp_id))
+        await self._execute_and_commit(query, (status, cp_id))
 
     async def get_with_active_transactions(self) -> list[str]:
         """Get charge point IDs that have at least one active transaction."""

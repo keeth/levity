@@ -353,3 +353,38 @@ class TestMeterValueRepository:
 
         assert len(results) == 1
         assert results[0].value == 1500.0
+
+
+@pytest.mark.unit
+class TestRepositoryWritesCommit:
+    """Every repository write must commit.
+
+    An open transaction on the long-lived connection pins the WAL, so
+    checkpoints (including litestream's) can never reset it and it grows
+    without bound.
+    """
+
+    async def test_charge_point_writes_leave_no_open_transaction(self, db_connection):
+        repo = ChargePointRepository(db_connection)
+
+        await repo.upsert(ChargePoint(id="CP_TX"))
+        assert not db_connection.in_transaction
+
+        await repo.update_connection_status("CP_TX", True, datetime.now(UTC))
+        assert not db_connection.in_transaction
+
+        await repo.update_heartbeat("CP_TX", datetime.now(UTC))
+        assert not db_connection.in_transaction
+
+        await repo.update_status("CP_TX", "Available")
+        assert not db_connection.in_transaction
+
+    async def test_connector_writes_leave_no_open_transaction(self, db_connection):
+        await ChargePointRepository(db_connection).upsert(ChargePoint(id="CP_TX"))
+        repo = ConnectorRepository(db_connection)
+
+        await repo.upsert(Connector(cp_id="CP_TX", conn_id=1))
+        assert not db_connection.in_transaction
+
+        await repo.update_status("CP_TX", 1, "Charging")
+        assert not db_connection.in_transaction
